@@ -1,0 +1,33 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#000000;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#121212;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="accentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FF2D55;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#FF6B6B;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="512" height="512" rx="128" fill="url(#bgGradient)"/>
+  
+  <!-- Main Circle -->
+  <circle cx="256" cy="256" r="90" fill="url(#accentGradient)" opacity="0.9"/>
+  
+  <!-- Friendship Icons -->
+  <text x="256" y="275" font-family="Arial, sans-serif" font-size="72" text-anchor="middle" fill="white">👭</text>
+  
+  <!-- Small decorative dots -->
+  <circle cx="160" cy="160" r="10" fill="#FF2D55" opacity="0.6"/>
+  <circle cx="352" cy="160" r="10" fill="#FF2D55" opacity="0.6"/>
+  <circle cx="160" cy="352" r="10" fill="#FF2D55" opacity="0.6"/>
+  <circle cx="352" cy="352" r="10" fill="#FF2D55" opacity="0.6"/>
+  
+  <!-- Additional decorative elements -->
+  <circle cx="256" cy="120" r="6" fill="#FF2D55" opacity="0.4"/>
+  <circle cx="256" cy="392" r="6" fill="#FF2D55" opacity="0.4"/>
+  <circle cx="120" cy="256" r="6" fill="#FF2D55" opacity="0.4"/>
+  <circle cx="392" cy="256" r="6" fill="#FF2D55" opacity="0.4"/>
+</svg>

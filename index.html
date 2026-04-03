@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Homies - Safe Circle for Girls</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="A safe-space app for girls to find event buddies and stay connected">
+    <meta name="theme-color" content="#FF2D55">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Homies">
+    <meta name="application-name" content="Homies">
+    <meta name="msapplication-TileColor" content="#FF2D55">
+    <meta name="msapplication-TileImage" content="assets/icon-144.png">
+    <meta name="msapplication-config" content="none">
+    <meta name="msapplication-navbutton-color" content="#FF2D55">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Apple Touch Icons -->
+    <link rel="apple-touch-icon" sizes="72x72" href="assets/icon-72.png">
+    <link rel="apple-touch-icon" sizes="96x96" href="assets/icon-96.png">
+    <link rel="apple-touch-icon" sizes="128x128" href="assets/icon-128.png">
+    <link rel="apple-touch-icon" sizes="144x144" href="assets/icon-144.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="assets/icon-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/icon-16.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+    
+    <!-- Service Worker -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch(registrationError => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+    </script>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="menu-icon haptic-click">
+                <span></span><span></span>
+            </div>
+            <h1 class="logo">homies<span>.</span></h1>
+            <div class="profile-pic haptic-click"></div>
+        </header>
+
+        <!-- Home View -->
+        <div id="home-view" class="view active">
+            <section class="hero">
+                <h2>You can meet <br>better today 🤘<br><span>with your friends</span></h2>
+            </section>
+
+            <section class="board">
+                <div class="section-title">
+                    <h3>Live Events</h3>
+                    <span class="plus-icon haptic-click">+</span>
+                </div>
+
+                <div id="events-container">
+                    <!-- Events will be dynamically added here -->
+                </div>
+            </section>
+        </div>
+
+        <!-- Buddy Up View -->
+        <div id="buddy-view" class="view">
+            <div class="buddy-header">
+                <h3>Find a Buddy</h3>
+                <p style="color: var(--secondary-text); font-size: 0.9rem;">Connect with girls for safety and company</p>
+            </div>
+            
+            <!-- Post Buddy Request Button -->
+            <div class="post-buddy-section">
+                <button class="btn-primary haptic-click" id="post-buddy-btn" style="width: 100%;">
+                    + Post a Buddy Request
+                </button>
+            </div>
+            
+            <!-- Category Tags -->
+            <div class="category-tags">
+                <button class="category-tag active haptic-click" data-category="all">All</button>
+                <button class="category-tag haptic-click" data-category="concert">🎵 Concert</button>
+                <button class="category-tag haptic-click" data-category="study">📚 Study</button>
+                <button class="category-tag haptic-click" data-category="walk">🚶 Night Walk</button>
+                <button class="category-tag haptic-click" data-category="cafe">☕ Cafe</button>
+            </div>
+            
+            <!-- Buddy Board -->
+            <div class="buddy-board">
+                <div id="buddy-cards-container">
+                    <!-- Buddy cards will be dynamically added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Map View -->
+        <div id="map-view" class="view">
+            <div class="map-header">
+                <h3>Safe Areas Map</h3>
+                <p style="color: var(--secondary-text); font-size: 0.9rem;">Find safe spots and pathways</p>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <button class="action-btn report-btn haptic-click" id="report-dark-street">
+                    🚨 Report Dark Street
+                </button>
+                <button class="action-btn recommend-btn haptic-click" id="recommend-cafe">
+                    ☕ Recommend Cafe
+                </button>
+                <button class="action-btn add-spot-btn haptic-click" id="add-spot-btn">
+                    ✨ Add Safe Spot
+                </button>
+            </div>
+            
+            <!-- PWA Install UI -->
+            <div id="pwa-install-ui" class="pwa-install-ui" style="display: none;">
+                <div class="install-container">
+                    <div class="install-header">
+                        <h2>Use as App</h2>
+                        <p>Get the full Homies experience on your device</p>
+                    </div>
+                    
+                    <button class="pwa-install-btn haptic-click" id="pwa-install-btn">
+                        <span class="install-icon">📱</span>
+                        <span class="install-text">Add to Home Screen</span>
+                    </button>
+                    
+                    <div class="install-help">
+                        <button class="help-toggle haptic-click" id="help-toggle">
+                            <span>ℹ️ How to Install</span>
+                        </button>
+                        
+                        <div class="help-content" id="help-content" style="display: none;">
+                            <div class="help-section">
+                                <h4>📱 Android/Chrome</h4>
+                                <p>Click the button above, then "Add to Home Screen"</p>
+                            </div>
+                            <div class="help-section">
+                                <h4>🍎 iPhone/Safari</h4>
+                                <ol>
+                                    <li>Tap the Share button <span class="share-icon">⎋</span></li>
+                                    <li>Scroll down and tap "Add to Home Screen"</li>
+                                    <li>Tap "Add" to confirm</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Map Container -->
+            <div class="map-section">
+                <div id="leaflet-map" class="leaflet-map"></div>
+            </div>
+            
+            <!-- Directory List -->
+            <div class="directory-section">
+                <div class="section-title">
+                    <h4>Local Safe Spots</h4>
+                </div>
+                <div id="directory-list" class="directory-list">
+                    <!-- Cafes and paths will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat View -->
+        <div id="chat-view" class="view">
+            <div class="chat-container">
+                <div class="chat-header">
+                    <h3>Group Chat</h3>
+                    <p style="color: var(--secondary-text); font-size: 0.9rem;">Stay connected with your buddies</p>
+                </div>
+                
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message">
+                        <strong>Sarah:</strong> Hey! Is anyone going to the concert tonight?
+                    </div>
+                    <div class="message own">
+                        <strong>You:</strong> Yes! I'd love to join! 🎵
+                    </div>
+                    <div class="message">
+                        <strong>Emma:</strong> Great! Let's meet at the entrance at 7pm
+                    </div>
+                </div>
+                
+                <div class="chat-input">
+                    <input type="text" id="message-input" placeholder="Type a message..." />
+                    <button class="haptic-click" id="send-btn">➤</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Event Chat View (Hidden) -->
+        <div id="event-chat-view" class="view">
+            <div class="event-chat-container">
+                <div class="event-chat-header">
+                    <button class="back-btn haptic-click" id="back-to-home">
+                        ← Back
+                    </button>
+                    <div class="event-chat-info">
+                        <h3 id="event-chat-title">Event Chat</h3>
+                        <p style="color: var(--secondary-text); font-size: 0.9rem;">Coordinate with your buddies</p>
+                    </div>
+                </div>
+                
+                <div class="chat-messages" id="event-chat-messages">
+                    <div class="message system">
+                        <em>Welcome to the event chat! 👋</em>
+                    </div>
+                    <div class="message">
+                        <strong>Buddy 1:</strong> Hey! Excited for this event! 🎉
+                    </div>
+                    <div class="message">
+                        <strong>Buddy 2:</strong> Me too! When should we meet?
+                    </div>
+                </div>
+                
+                <div class="chat-input">
+                    <input type="text" id="event-message-input" placeholder="Type a message..." />
+                    <button class="haptic-click" id="event-send-btn">➤</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Safe Circle Chat View -->
+        <div id="safe-circle-chat-view" class="view">
+            <div class="safe-circle-header">
+                <button class="back-btn haptic-click" id="back-to-buddy">←</button>
+                <div class="safe-circle-info">
+                    <h3 id="safe-circle-title">Safe Circle: Arijit Concert</h3>
+                    <p id="safe-circle-members">4 members</p>
+                </div>
+                <div class="safe-circle-timer">
+                    <span id="chat-timer">23h 45m</span>
+                </div>
+            </div>
+
+            <!-- SOS Safety Button -->
+            <button class="sos-safety-btn haptic-click" id="sos-safety-btn">
+                🛡️
+            </button>
+
+            <!-- Privacy Disclaimer -->
+            <div class="privacy-disclaimer">
+                <p>🔒 This chat disappears 24 hours after the event for your privacy</p>
+            </div>
+
+            <!-- Chat Tabs -->
+            <div class="chat-tabs">
+                <button class="chat-tab active haptic-click" data-tab="chat">💬 Chat</button>
+                <button class="chat-tab haptic-click" data-tab="outfit">👗 Outfit</button>
+                <button class="chat-tab haptic-click" data-tab="location">📍 Location</button>
+            </div>
+
+            <!-- Chat Messages -->
+            <div class="safe-circle-messages" id="safe-circle-messages">
+                <!-- Messages will be dynamically added here -->
+            </div>
+
+            <!-- Location Map (hidden by default) -->
+            <div class="location-map-container" id="location-map-container" style="display: none;">
+                <div id="safe-circle-map" class="safe-circle-map"></div>
+                <button class="share-location-btn haptic-click" id="share-location-btn">
+                    📍 Share My Location (1 hour)
+                </button>
+            </div>
+
+            <!-- Outfit Coordination (hidden by default) -->
+            <div class="outfit-coordination" id="outfit-coordination" style="display: none;">
+                <div class="outfit-grid" id="outfit-grid">
+                    <!-- Outfit photos will be dynamically added here -->
+                </div>
+                <button class="share-outfit-btn haptic-click" id="share-outfit-btn">
+                    📸 Share Outfit Photo
+                </button>
+            </div>
+
+            <!-- Chat Input -->
+            <div class="safe-circle-input">
+                <button class="input-btn haptic-click" id="outfit-share-btn">📸</button>
+                <button class="input-btn haptic-click" id="location-share-btn">📍</button>
+                <input type="text" id="safe-circle-message-input" placeholder="Type a message..." />
+                <button class="send-btn haptic-click" id="safe-circle-send-btn">➤</button>
+            </div>
+        </div>
+
+        <!-- SOS Menu -->
+        <div id="sos-menu" class="sos-menu">
+            <div class="sos-menu-content">
+                <div class="sos-menu-header">
+                    <h3>Safety Options</h3>
+                    <button class="close-sos-menu haptic-click">&times;</button>
+                </div>
+                <div class="sos-options">
+                    <button class="sos-option silent-alert haptic-click" id="silent-alert-btn">
+                        <div class="sos-option-icon">🔕</div>
+                        <div class="sos-option-text">
+                            <div class="sos-option-title">Silent Alert</div>
+                            <div class="sos-option-desc">Notify your buddies discreetly</div>
+                        </div>
+                    </button>
+                    <button class="sos-option fake-call haptic-click" id="fake-call-btn">
+                        <div class="sos-option-icon">📞</div>
+                        <div class="sos-option-text">
+                            <div class="sos-option-title">Request Fake Call</div>
+                            <div class="sos-option-desc">Get a believable excuse to leave</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fake Call Screen -->
+        <div id="fake-call-screen" class="fake-call-screen">
+            <div class="call-screen-content">
+                <div class="call-header">
+                    <div class="call-time" id="call-time">12:34</div>
+                    <div class="call-date" id="call-date">Today</div>
+                </div>
+                
+                <div class="caller-info">
+                    <div class="caller-avatar">👩</div>
+                    <div class="caller-name" id="caller-name">Mom</div>
+                    <div class="caller-number" id="caller-number">+1 (555) 123-4567</div>
+                </div>
+                
+                <div class="call-actions">
+                    <button class="call-action decline haptic-click" id="decline-call">
+                        <span class="call-icon">📵</span>
+                    </button>
+                    <button class="call-action accept haptic-click" id="accept-call">
+                        <span class="call-icon">📞</span>
+                    </button>
+                </div>
+                
+                <div class="call-message">Incoming call...</div>
+            </div>
+        </div>
+
+        <!-- Profile View -->
+        <div id="profile-view" class="view">
+            <div class="profile-container">
+                <div class="vibe-profile-card glass-card">
+                    <div class="vibe-profile-left">
+                        <div class="vibe-profile-picture">
+                            <img src="assets/icon-192.png" alt="Profile" id="profile-avatar">
+                        </div>
+                        <div class="vibe-profile-name">
+                            <h3>Your Profile</h3>
+                            <p>@safety_first</p>
+                        </div>
+                    </div>
+                    <div class="vibe-profile-right">
+                        <div class="vibe-badges">
+                            <div class="vibe-badge verified" title="Verified Account">
+                                ✓
+                            </div>
+                            <div class="vibe-badge community-star" title="Community Star">
+                                ★
+                            </div>
+                        </div>
+                        <div class="vibe-energy-tags">
+                            <div class="energy-tag early-bird">🌅 Early Bird</div>
+                            <div class="energy-tag introvert-friendly">🤫 Introvert Friendly</div>
+                            <div class="energy-tag foodie">🍕 Foodie</div>
+                            <div class="energy-tag student">📚 Student</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="vibe-edit-section">
+                    <button class="btn-primary haptic-click" style="width: 100%; margin-bottom: 15px;">
+                        Edit Energy Tags
+                    </button>
+                    <button class="btn-secondary haptic-click" style="width: 100%;">
+                        Safety Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SOS Button (Fixed) -->
+        <button class="sos-button haptic-click" id="sos-button">
+            SOS
+        </button>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <div class="nav-item active haptic-click" data-view="home-view">🏠</div>
+            <div class="nav-item haptic-click" data-view="buddy-view">👭</div>
+            <div class="nav-item haptic-click" data-view="map-view">📍</div>
+            <div class="nav-item notification haptic-click" data-view="chat-view">💬</div>
+            <div class="nav-item haptic-click" data-view="profile-view">👤</div>
+        </nav>
+    </div>
+
+    <!-- Vibe Profile Modal -->
+    <div id="vibe-profile-modal" class="modal">
+        <div class="vibe-profile-content">
+            <div class="vibe-profile-header">
+                <button class="close-modal haptic-click">&times;</button>
+            </div>
+            <div class="vibe-profile-card">
+                <div class="vibe-profile-left">
+                    <div class="vibe-profile-picture">
+                        <img src="assets/icon-192.png" alt="Profile" id="vibe-profile-img">
+                    </div>
+                    <div class="vibe-profile-name">
+                        <h3 id="vibe-profile-name">Sarah Johnson</h3>
+                        <p id="vibe-profile-username">@safety_first</p>
+                    </div>
+                </div>
+                <div class="vibe-profile-right">
+                    <div class="vibe-badges">
+                        <div class="vibe-badge verified" id="vibe-verified-badge" title="Verified Account">
+                            ✓
+                        </div>
+                        <div class="vibe-badge community-star" id="vibe-community-badge" title="Community Star">
+                            ★
+                        </div>
+                    </div>
+                    <div class="vibe-energy-tags">
+                        <div class="energy-tag early-bird">🌅 Early Bird</div>
+                        <div class="energy-tag introvert-friendly">🤫 Introvert Friendly</div>
+                        <div class="energy-tag foodie">🍕 Foodie</div>
+                        <div class="energy-tag student">📚 Student</div>
+                        <div class="energy-tag dancer">💃 Love to Dance</div>
+                    </div>
+                </div>
+            </div>
+            <div class="vibe-profile-stats">
+                <div class="vibe-stat">
+                    <div class="vibe-stat-number">12</div>
+                    <div class="vibe-stat-label">Buddy Ups</div>
+                </div>
+                <div class="vibe-stat">
+                    <div class="vibe-stat-number">4.9</div>
+                    <div class="vibe-stat-label">Safety Rating</div>
+                </div>
+                <div class="vibe-stat">
+                    <div class="vibe-stat-number">28</div>
+                    <div class="vibe-stat-label">Vibe Checks</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buddy Request Modal -->
+    <div id="buddy-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Post a Buddy Request</h3>
+                <button class="close-modal haptic-click">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="buddy-form">
+                    <div class="form-group">
+                        <label for="buddy-event">Event/Activity Name</label>
+                        <input type="text" id="buddy-event" placeholder="e.g., Arjit Singh Concert" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="buddy-location">Location</label>
+                        <input type="text" id="buddy-location" placeholder="e.g., Specific Cafe or Venue" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="buddy-time">Time</label>
+                        <input type="datetime-local" id="buddy-time" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="buddy-category">Category</label>
+                        <select id="buddy-category" required>
+                            <option value="">Select a category</option>
+                            <option value="concert">🎵 Concert</option>
+                            <option value="study">📚 Study Session</option>
+                            <option value="walk">🚶 Night Walk</option>
+                            <option value="cafe">☕ Cafe Hangout</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="buddy-description">Description</label>
+                        <textarea id="buddy-description" placeholder="Add details about your buddy request..." rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary haptic-click">Post Request</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Spot Modal -->
+    <div id="add-spot-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add a Safe Spot</h3>
+                <button class="close-modal haptic-click">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-spot-form">
+                    <div class="form-group">
+                        <label for="spot-name">Spot Name</label>
+                        <input type="text" id="spot-name" placeholder="e.g., Central Cafe" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="spot-category">Category</label>
+                        <select id="spot-category" required>
+                            <option value="">Select category</option>
+                            <option value="cafe">☕ Cafe</option>
+                            <option value="park">🌳 Park</option>
+                            <option value="station">🚇 Station</option>
+                        </select>
+                    </div>
+                    
+                    <div class="heart-ratings-section">
+                        <h4>Safety Ratings</h4>
+                        
+                        <div class="rating-group">
+                            <label>Lighting Quality</label>
+                            <div class="heart-rating" data-category="lighting">
+                                <span class="heart" data-value="1">🤍</span>
+                                <span class="heart" data-value="2">🤍</span>
+                                <span class="heart" data-value="3">🤍</span>
+                                <span class="heart" data-value="4">🤍</span>
+                                <span class="heart" data-value="5">🤍</span>
+                            </div>
+                        </div>
+                        
+                        <div class="rating-group">
+                            <label>Female Staff Presence</label>
+                            <div class="heart-rating" data-category="staff">
+                                <span class="heart" data-value="1">🤍</span>
+                                <span class="heart" data-value="2">🤍</span>
+                                <span class="heart" data-value="3">🤍</span>
+                                <span class="heart" data-value="4">🤍</span>
+                                <span class="heart" data-value="5">🤍</span>
+                            </div>
+                        </div>
+                        
+                        <div class="rating-group">
+                            <label>Washroom Cleanliness</label>
+                            <div class="heart-rating" data-category="washroom">
+                                <span class="heart" data-value="1">🤍</span>
+                                <span class="heart" data-value="2">🤍</span>
+                                <span class="heart" data-value="3">🤍</span>
+                                <span class="heart" data-value="4">🤍</span>
+                                <span class="heart" data-value="5">🤍</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn-primary haptic-click">Add Safe Spot</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Spot Detail Card -->
+    <div id="spot-detail-card" class="spot-detail-card">
+        <div class="spot-detail-content">
+            <div class="spot-detail-header">
+                <h3 id="spot-detail-name">Central Cafe</h3>
+                <button class="close-spot-detail haptic-click">&times;</button>
+            </div>
+            
+            <div class="spot-detail-badges">
+                <div class="spot-category-badge" id="spot-detail-category">☕ Cafe</div>
+                <div class="community-verified-badge" id="spot-detail-verified" style="display: none;">
+                    ✨ Community Verified
+                </div>
+            </div>
+            
+            <div class="spot-detail-ratings">
+                <div class="detail-rating">
+                    <div class="rating-label">Lighting Quality</div>
+                    <div class="rating-hearts" id="spot-detail-lighting">
+                        <span class="heart">🤍</span>
+                        <span class="heart">🤍</span>
+                        <span class="heart">🤍</span>
+                        <span class="heart">🤍</span>
+                        <span class="heart">🤍</span>
+                    </div>
+                    <div class="rating-score" id="spot-lighting-score">4.5</div>
+                </div>
+                
+                <div class="detail-rating">
+                    <div class="rating-label">Female Staff Presence</div>
+                    <div class="rating-hearts" id="spot-detail-staff">
+                        <span class="heart">🤍</span>
+                        <span class="heart">🤍</span>
+                        <span class="heart">🤍</span>
+                        <span class="heart">🤍</span>
+                        <span class="heart">🤍</span>
+                    </div>
+                    <div class="rating-score" id="spot-staff-score">3.8</div>
+                </div>
+                
+                <div class="detail-rating">
+                    <div class="rating-label">Washroom Cleanliness</div>
+                    <div class="rating-hearts" id="spot-detail-washroom">
+                        <span class="heart">🤍</span>
+                        <span class="heart">🤍</span>
+                        <span class="heart">🤍</span>
+                        <span class="heart">🤍</span>
+                        <span class="heart">🤍</span>
+                    </div>
+                    <div class="rating-score" id="spot-washroom-score">4.2</div>
+                </div>
+            </div>
+            
+            <div class="spot-detail-actions">
+                <button class="btn-primary haptic-click" id="rate-spot-btn">Rate This Spot</button>
+                <button class="btn-secondary haptic-click" id="navigate-spot-btn">📍 Navigate</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Dark Street Modal -->
+    <div id="report-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🚨 Report Dark Street</h3>
+                <button class="close-modal haptic-click">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="report-form">
+                    <div class="form-group">
+                        <label for="street-name">Street Name</label>
+                        <input type="text" id="street-name" placeholder="Enter street name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="location-description">Location Details</label>
+                        <textarea id="location-description" placeholder="Describe the area and why it needs better lighting..." rows="3" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>How dark is it?</label>
+                        <div class="rating-buttons">
+                            <button type="button" class="rating-btn haptic-click" data-rating="1">🌙</button>
+                            <button type="button" class="rating-btn haptic-click" data-rating="2">🌙🌙</button>
+                            <button type="button" class="rating-btn haptic-click" data-rating="3">🌙🌙🌙</button>
+                            <button type="button" class="rating-btn haptic-click" data-rating="4">🌙🌙🌙🌙</button>
+                            <button type="button" class="rating-btn haptic-click" data-rating="5">🌙🌙🌙🌙🌙</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary haptic-click">Submit Report</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recommend Cafe Modal -->
+    <div id="cafe-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>☕ Recommend Late Night Cafe</h3>
+                <button class="close-modal haptic-click">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="cafe-form">
+                    <div class="form-group">
+                        <label for="cafe-name">Cafe Name</label>
+                        <input type="text" id="cafe-name" placeholder="Enter cafe name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cafe-address">Address</label>
+                        <input type="text" id="cafe-address" placeholder="Enter cafe address" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cafe-description">Why is it safe?</label>
+                        <textarea id="cafe-description" placeholder="Describe lighting, staff, opening hours, etc..." rows="3" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Safety Rating</label>
+                        <div class="rating-buttons">
+                            <button type="button" class="rating-btn haptic-click" data-rating="1">⭐</button>
+                            <button type="button" class="rating-btn haptic-click" data-rating="2">⭐⭐</button>
+                            <button type="button" class="rating-btn haptic-click" data-rating="3">⭐⭐⭐</button>
+                            <button type="button" class="rating-btn haptic-click" data-rating="4">⭐⭐⭐⭐</button>
+                            <button type="button" class="rating-btn haptic-click" data-rating="5">⭐⭐⭐⭐⭐</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary haptic-click">Submit Recommendation</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
